@@ -24,6 +24,100 @@
   → 07-ml           : 평가 체계를 갖춘 뒤 모델 자체 개선
 ```
 
+## RAG 흐름도 (02 ~ 04)
+
+`02-retrieval-basics` ~ `04-advanced-rag` 노트가 RAG 파이프라인의 어느 단계를 다루는지 나타낸다. 노드의 `02-04`는 `02-retrieval-basics/04-naive-rag`처럼 `섹션 번호-주제 번호`를 뜻한다.
+
+### 파이프라인: 색인과 질문 (02 · 04)
+
+```mermaid
+flowchart TD
+    subgraph IDX["색인할 때 (바꾸면 재색인 필요)"]
+        DOC[/"원본 문서"/] --> PARSE["문서 파싱<br>04-05 document-parsing"]
+        PARSE --> CHUNK["청킹<br>04-04 chunking"]
+        CHUNK --> DTOK["문서 토큰화<br>02-01 sparse-retrieval"]
+        DTOK --> SPARSE[("역색인 (BM25)")]
+        CHUNK --> DEMB["문서 임베딩<br>02-02 dense-retrieval"]
+        DEMB --> VEC[("벡터 인덱스<br>02-03 vector-index")]
+    end
+
+    subgraph QRY["질문할 때 (색인은 그대로)"]
+        Q(["사용자 질문"]) --> QT["질의 변환·메타데이터 필터<br>04-03 query-transform"]
+        QT --> QTOK["질의 토큰화"]
+        QTOK --> BM25["BM25 검색"]
+        QT --> QEMB["질의 임베딩"]
+        QEMB --> ANN["벡터 검색 (ANN)"]
+        BM25 --> FUSE["결과 합치기 (RRF)<br>04-01 hybrid-search"]
+        ANN --> FUSE
+        FUSE --> RERANK["리랭킹<br>04-02 reranking"]
+        RERANK --> CTX["컨텍스트 조립·프롬프트<br>02-04 naive-rag"]
+        CTX --> GEN["LLM 생성 + 인용 검증"]
+        GEN --> ANS(["답변"])
+    end
+
+    SPARSE --> BM25
+    VEC --> ANN
+    Q -.->|"비교: 문서 전체를 컨텍스트로<br>04-06 long-context-vs-rag"| GEN
+```
+
+단계별 노트 (Mermaid 안의 링크는 GitHub·Joplin에서 동작하지 않아 표로 연결한다):
+
+| 영역 | 흐름도 단계 | 노트 |
+| --- | --- | --- |
+| 색인 | 문서 파싱 | [04-05 document-parsing](./04-advanced-rag/05-document-parsing/README.md) |
+| 색인 | 청킹 | [04-04 chunking](./04-advanced-rag/04-chunking/README.md) |
+| 색인·질문 | 문서·질의 토큰화, 역색인, BM25 검색 | [02-01 sparse-retrieval](./02-retrieval-basics/01-sparse-retrieval/README.md) |
+| 색인·질문 | 문서·질의 임베딩 | [02-02 dense-retrieval](./02-retrieval-basics/02-dense-retrieval/README.md) |
+| 색인·질문 | 벡터 인덱스, 벡터 검색(ANN) | [02-03 vector-index](./02-retrieval-basics/03-vector-index/README.md) |
+| 질문 | 질의 변환·메타데이터 필터 | [04-03 query-transform](./04-advanced-rag/03-query-transform/README.md) |
+| 질문 | 결과 합치기 (RRF) | [04-01 hybrid-search](./04-advanced-rag/01-hybrid-search/README.md) |
+| 질문 | 리랭킹 | [04-02 reranking](./04-advanced-rag/02-reranking/README.md) |
+| 질문 | 컨텍스트 조립·프롬프트, LLM 생성, 인용 검증 | [02-04 naive-rag](./02-retrieval-basics/04-naive-rag/README.md) |
+| 질문 | 긴 컨텍스트 비교 | [04-06 long-context-vs-rag](./04-advanced-rag/06-long-context-vs-rag/README.md) |
+
+- 실선은 기본 흐름, 점선은 비교용 경로(긴 컨텍스트 비교)다.
+- 색인할 때와 질문할 때의 처리는 짝을 이룬다. 문서와 질의는 **같은 토크나이저**, **같은 임베딩 모델**로 처리해야 한다(질의·문서 접두어만 다를 수 있음). 한쪽만 바꾸면 검색이 깨지므로 토크나이저나 임베딩 모델을 바꾸면 재색인한다.
+- 기본 RAG(`02-04`)는 질의 변환, 결과 합치기, 리랭킹 없이 sparse나 dense 중 한 경로만 써서 `검색 → 컨텍스트 조립 → 생성`만 거친다. 나머지 단계는 `04-advanced-rag`에서 하나씩 더하고, 아래 평가 지표로 기준선 대비 개선 폭을 잰다.
+
+### 평가와 개선 루프 (03 · 04-00)
+
+위 파이프라인의 두 결과물(리랭킹까지 거친 문서 목록, 답변)을 각각 채점하고, 결과를 보고 다음에 바꿀 레버를 고른다.
+
+```mermaid
+flowchart TD
+    DOCS(["검색 결과 (문서 목록)<br>파이프라인의 리랭킹 출력"])
+    ANS(["답변<br>파이프라인의 최종 출력"])
+    GOLD[("골든셋<br>03-03 golden-set")]
+    JUDGE["LLM judge<br>03-04 llm-judge"]
+
+    DOCS --> RMET["검색 지표<br>03-01 retrieval-metrics"]
+    ANS --> GMET["생성 지표<br>03-02 generation-metrics"]
+    GOLD --> RMET
+    GOLD --> GMET
+    JUDGE -.->|"정답 없는 지표"| RMET
+    JUDGE -.->|"정답 없는 지표"| GMET
+
+    RMET --> REG["회귀 테스트·CI<br>03-05 regression-ci"]
+    GMET --> REG
+    REG --> LEVER["개선 레버 선택<br>04-00 improvement-levers"]
+    LEVER -->|"색인 쪽 레버 (재색인)"| IDXL["파싱·청킹·토큰화·임베딩·인덱스"]
+    LEVER -->|"질문 쪽 레버"| QRYL["질의 변환·후보 수·합치기·리랭킹·프롬프트"]
+    IDXL -.->|"다시 평가"| DOCS
+    QRYL -.->|"다시 평가"| DOCS
+```
+
+| 흐름도 단계 | 노트 |
+| --- | --- |
+| 골든셋 | [03-03 golden-set](./03-evals/03-golden-set/README.md) |
+| 검색 지표 | [03-01 retrieval-metrics](./03-evals/01-retrieval-metrics/README.md) |
+| 생성 지표 | [03-02 generation-metrics](./03-evals/02-generation-metrics/README.md) |
+| LLM judge | [03-04 llm-judge](./03-evals/04-llm-judge/README.md) |
+| 회귀 테스트·CI | [03-05 regression-ci](./03-evals/05-regression-ci/README.md) |
+| 개선 레버 선택 | [04-00 improvement-levers](./04-advanced-rag/00-improvement-levers/README.md) |
+
+- 골든셋은 정답 기반 지표(Recall@k, Answer Correctness 등)에, LLM judge는 정답 없는 지표(Context Relevance, Faithfulness 등)에 쓴다.
+- 검색 지표와 생성 지표를 함께 봐야 답변이 틀린 원인이 검색인지 생성인지 나눌 수 있다([03-evals README](./03-evals/README.md) "두 지표를 함께 읽는 법").
+
 ## Document Index
 
 각 주제의 세부 목차는 폴더별 README에서 관리한다.

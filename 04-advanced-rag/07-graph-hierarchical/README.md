@@ -7,7 +7,7 @@
 
 ## 하위 노트
 
-- [01-graph-retrieval](./01-graph-retrieval.md): 참조 링크 확장(가벼운 그래프), GraphRAG의 개체·관계 그래프와 커뮤니티 요약, local / global 검색, 색인 비용, 평가
+- [01-graph-retrieval](./01-graph-retrieval.md): 그래프 기반 검색의 정의(일반 검색과의 차이), HNSW·지식 그래프 질의와 구분, 언제 쓰나, dense·sparse와 다른 점(바꾸는 자리, 부모-자식·sentence-window와 같은 확장 계열), 참조 링크 확장(가벼운 그래프), GraphRAG의 개체·관계 그래프와 커뮤니티 요약, local / global 검색, 색인 비용, 평가
 - [02-hierarchical-summary](./02-hierarchical-summary.md): RAPTOR 방식의 요약 트리, 트리 탐색과 전체 펼침 검색, 노드 수 손계산, 요약 환각과 갱신 비용, 평가
 
 ## 언제 필요한가
