@@ -7,7 +7,7 @@
 ## 하위 노트
 
 - [01-chunking-strategies](./01-chunking-strategies.md): 크기의 영향과 크기 고르는 절차, 고정 길이·문장·구조·의미 기준, 고정 길이·의미 기준 손계산, 토큰을 세는 기준, 구조 단위 청킹, 자르면 안 되는 블록(표·목록·코드), 반복 문구, 청크 ID·메타데이터와 다시 색인하기, 평가할 때 주의
-- [02-parent-child-contextual](./02-parent-child-contextual.md): 부모-자식 청크, sentence-window, contextual retrieval(규칙 기반·LLM 생성)과 LLM 맥락 비용(프롬프트 캐시), 다른 방식(명제 단위, late chunking, 요약 트리), 평가
+- [02-parent-child-contextual](./02-parent-child-contextual.md): 부모-자식 청크, sentence-window, contextual retrieval(규칙 기반·LLM 생성)과 LLM 맥락 비용(프롬프트 캐시), doc2query(덧붙이기·별도 벡터, contextual retrieval과 비교, 비용, 골든셋 점수 부풀림), 다른 방식(명제 단위, late chunking, 요약 트리), 평가
 
 ## 기본 선택과 이유
 

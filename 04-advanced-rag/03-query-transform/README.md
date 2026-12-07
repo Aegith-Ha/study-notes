@@ -7,7 +7,7 @@
 
 ## 하위 노트
 
-- [01-query-rewrite-hyde](./01-query-rewrite-hyde.md): 재작성, 다중 질의, HyDE, 분해, step-back, BM25용 키워드 확장, 대화 맥락 재작성, 병렬·순차 분해, LLM 없는 전처리, HyDE가 동작하는 이유, 위험, 조건부 적용, 평가, 다중 질의 비용·지연 손계산
+- [01-query-rewrite-hyde](./01-query-rewrite-hyde.md): 재작성, 다중 질의, HyDE, 분해, step-back, BM25용 키워드 확장, 대화 맥락 재작성, 병렬·순차 분해, LLM 없는 전처리, HyDE가 동작하는 이유와 doc2query 비교, 위험, 조건부 적용, 평가, 다중 질의 비용·지연 손계산
 - [02-metadata-filter](./02-metadata-filter.md): 조건 추출 구조(허용값 스키마), 날짜 표현 바꾸기, 기준 시점 질의, 권한 필터와의 관계, 필드별 EM 평가, 과잉 추출과 결과 0건 처리, 검색 지표와 함께 보기, 식별자 질문의 정확 조회 라우팅, 질의 분류와 라우팅
 
 ## 기본 선택과 이유
